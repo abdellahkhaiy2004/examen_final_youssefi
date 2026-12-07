@@ -31,8 +31,6 @@ node_modules/
 .vscode/
 .DS_Store
 Thumbs.db
-.claude/
-CLAUDE.md
 
 # --- Local tooling output ---
 .playwright-mcp/
