@@ -1,0 +1,37 @@
+server:
+  port: 8888
+
+spring:
+  application:
+    name: config-service
+  profiles:
+    # "native": configuration files are read from the classpath instead of a Git repository
+    active: native
+  cloud:
+    config:
+      server:
+        native:
+          search-locations: classpath:/config-repo
+
+eureka:
+  client:
+    # The config service registers in Eureka, but it still starts (and serves configuration)
+    # when the discovery service is not running yet: the client only retries in the background.
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,env,refresh
+  endpoint:
+    health:
+      show-details: always
+
+# This application is the config server itself: the "config client" health indicator is not relevant here
+health:
+  config:
+    enabled: false

@@ -1,0 +1,22 @@
+# Configuration shared by every microservice of the bank platform.
+eureka:
+  client.service-url.defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
+    # Faster heartbeats than the defaults (30 s / 90 s) so that a stopped instance leaves the
+    # registry quickly during a local demo (see discovery-service application.yml)
+    lease-renewal-interval-in-seconds: 10
+    lease-expiration-duration-in-seconds: 30
+management:
+  endpoints.web.exposure.include: "*"
+  endpoint.health.show-details: always
+  # Publishes the info.* properties below on /actuator/info
+  info.env.enabled: true
+# Visible proof that a service received its configuration from config-service: GET /actuator/info
+info:
+  config-source: ${bank.config-source}
+  welcome-message: ${bank.welcome-message:}
+axon:
+  axonserver.servers: ${AXON_SERVER:localhost:8124}
+  serializer: { general: jackson, events: jackson, messages: jackson }
+bank.config-source: config-service (centralized)

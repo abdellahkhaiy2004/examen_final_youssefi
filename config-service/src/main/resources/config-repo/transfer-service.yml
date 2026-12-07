@@ -1,0 +1,22 @@
+# Transfer service (command + query side of transfers, MCP server for the chat-bot).
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:h2:mem:transfers-db}
+    username: ${DB_USER:sa}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+  h2:
+    console:
+      enabled: true
+  ai:
+    mcp:
+      server:
+        name: transfer-mcp-server
+        version: 1.0.0
+        type: SYNC
+bank:
+  welcome-message: Transfer service configured by config-service
+  transfer:
+    beneficiary-check-timeout-seconds: 5

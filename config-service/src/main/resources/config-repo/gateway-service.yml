@@ -1,0 +1,54 @@
+# API gateway: static routes to the business services (resolved through Eureka) and global CORS.
+# KEEP IN SYNC with the local fallback in gateway-service/src/main/resources/application.yml
+# (routes, CORS, Eureka/load-balancer refresh): ConfigRepositoryTest compares both files.
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: beneficiary-service
+              uri: lb://BENEFICIARY-SERVICE
+              predicates:
+                - Path=/beneficiary-service/**
+              filters:
+                - StripPrefix=1
+            - id: transfer-service
+              uri: lb://TRANSFER-SERVICE
+              predicates:
+                - Path=/transfer-service/**
+              filters:
+                - StripPrefix=1
+            - id: chat-bot-service
+              uri: lb://CHAT-BOT-SERVICE
+              predicates:
+                - Path=/chat-bot-service/**
+              filters:
+                - StripPrefix=1
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowed-origins:
+                  - http://localhost:4200
+                  - http://localhost
+                allowed-methods: "*"
+                allowed-headers: "*"
+    # Pick up newly started / restarted business services within a few seconds (defaults: 30 s / 35 s)
+    loadbalancer:
+      cache:
+        ttl: 5s
+eureka:
+  client:
+    registry-fetch-interval-seconds: 5
+management:
+  # Single public entry point: overrides the shared "*" of application.yml and exposes only what is needed.
+  # The gateway endpoint is read-only (GET /actuator/gateway/routes), routes cannot be changed at runtime.
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+  endpoint:
+    gateway:
+      access: read-only
+bank:
+  welcome-message: Gateway service configured by config-service

@@ -1,0 +1,19 @@
+# Chat-bot service: OpenAI chat model + MCP clients connected to the read side of the business services.
+spring:
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY:not-set}
+      chat:
+        options:
+          model: ${OPENAI_MODEL:gpt-4o-mini}
+    mcp:
+      client:
+        type: SYNC
+        sse:
+          connections:
+            beneficiary:
+              url: ${BENEFICIARY_MCP_URL:http://localhost:8081}
+            transfer:
+              url: ${TRANSFER_MCP_URL:http://localhost:8082}
+bank:
+  welcome-message: Chat-bot service configured by config-service
