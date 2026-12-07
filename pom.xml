@@ -19,6 +19,7 @@
     <description>Bank beneficiaries and transfers - microservices, CQRS, Event Sourcing (Axon), MCP chatbot</description>
 
     <modules>
+        <module>common-api</module>
     </modules>
 
     <properties>
