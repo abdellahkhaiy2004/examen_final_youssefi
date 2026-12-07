@@ -17,8 +17,8 @@ jobs:
     name: Backend - build & test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
@@ -47,8 +47,8 @@ jobs:
       run:
         working-directory: bank-frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: "22"
           cache: npm
@@ -68,7 +68,7 @@ jobs:
       matrix:
         service: [discovery-service, config-service, gateway-service, beneficiary-service, transfer-service, chat-bot-service, bank-frontend]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Download jars
         if: matrix.service != 'bank-frontend'
         uses: actions/download-artifact@v4
@@ -98,7 +98,7 @@ jobs:
     needs: [docker]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Download jars
         uses: actions/download-artifact@v4
         with:
@@ -109,22 +109,27 @@ jobs:
       - name: Smoke tests through the gateway
         run: |
           set -e
+          # retry URL...: the gateway answers 503 until its Eureka cache knows the new instances,
+          # and the read models are updated asynchronously (eventual consistency)
+          retry() {
+            for i in $(seq 1 40); do
+              if out=$(curl -fsS "$@"); then echo "$out"; return 0; fi
+              sleep 3
+            done
+            echo "giving up: $*" >&2; return 1
+          }
+          G=http://localhost:8080
           RIB=011780000012345678901296
-          curl -fsS http://localhost:8761/actuator/health
-          curl -fsS http://localhost:8080/actuator/health
-          BID=$(curl -fsS -X POST http://localhost:8080/beneficiary-service/api/commands/beneficiaries \
-                 -H 'Content-Type: application/json' \
-                 -d "{\"firstName\":\"Ci\",\"lastName\":\"Pipeline\",\"rib\":\"$RIB\",\"type\":\"PHYSIQUE\"}" | jq -r .id)
+          for svc in beneficiary-service transfer-service chat-bot-service; do
+            retry $G/$svc/actuator/health > /dev/null && echo "$svc reachable through the gateway"
+          done
+          BID=$(curl -fsS -X POST $G/beneficiary-service/api/commands/beneficiaries                  -H 'Content-Type: application/json'                  -d "{\"firstName\":\"Ci\",\"lastName\":\"Pipeline\",\"rib\":\"$RIB\",\"type\":\"PHYSIQUE\"}" | jq -r .id)
           echo "beneficiary=$BID"
-          sleep 3
-          curl -fsS http://localhost:8080/beneficiary-service/api/queries/beneficiaries/$BID
-          TID=$(curl -fsS -X POST http://localhost:8080/transfer-service/api/commands/transfers \
-                 -H 'Content-Type: application/json' \
-                 -d "{\"beneficiaryId\":\"$BID\",\"sourceRib\":\"$RIB\",\"amount\":500,\"description\":\"ci\",\"type\":\"NORMAL\"}" | jq -r .id)
+          retry $G/beneficiary-service/api/queries/beneficiaries/$BID
+          TID=$(curl -fsS -X POST $G/transfer-service/api/commands/transfers                  -H 'Content-Type: application/json'                  -d "{\"beneficiaryId\":\"$BID\",\"sourceRib\":\"$RIB\",\"amount\":500,\"description\":\"ci\",\"type\":\"NORMAL\"}" | jq -r .id)
           echo "transfer=$TID"
-          sleep 3
-          curl -fsS http://localhost:8080/transfer-service/api/queries/transfers/$TID | jq -e '.status == "PENDING"'
-          curl -fsS http://localhost:8080/chat-bot-service/api/chat/tools
+          retry $G/transfer-service/api/queries/transfers/$TID | jq -e '.status == "PENDING"'
+          retry $G/chat-bot-service/api/chat/tools | jq -e 'length == 9'
       - name: Logs on failure
         if: failure()
         run: docker compose logs --tail=200
