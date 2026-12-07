@@ -1,0 +1,153 @@
+name: bank-sd-enset
+
+x-spring-client: &spring-client
+  restart: on-failure
+  environment: &client-env
+    CONFIG_SERVER_URL: http://config-service:8888
+    EUREKA_URL: http://discovery-service:8761/eureka
+    AXON_SERVER: axonserver:8124
+  networks: [bank-net]
+
+services:
+  # ---------------------------------------------------------------- infrastructure
+  axonserver:
+    image: axoniq/axonserver:2024.2.11
+    container_name: axonserver
+    environment:
+      AXONIQ_AXONSERVER_STANDALONE: "true"
+    ports:
+      - "8024:8024"   # dashboard
+      - "8124:8124"   # gRPC
+    volumes:
+      - axon-data:/axonserver/data
+      - axon-events:/axonserver/events
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8024/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    networks: [bank-net]
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: bank-postgres
+    environment:
+      POSTGRES_USER: bank
+      POSTGRES_PASSWORD: bank
+      POSTGRES_DB: bank
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bank"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [bank-net]
+
+  # ---------------------------------------------------------------- technical services
+  discovery-service:
+    build: ./discovery-service
+    image: bank/discovery-service:latest
+    container_name: discovery-service
+    ports:
+      - "8761:8761"
+    networks: [bank-net]
+
+  config-service:
+    build: ./config-service
+    image: bank/config-service:latest
+    container_name: config-service
+    environment:
+      EUREKA_URL: http://discovery-service:8761/eureka
+    ports:
+      - "8888:8888"
+    depends_on:
+      discovery-service: { condition: service_healthy }
+    networks: [bank-net]
+
+  # ---------------------------------------------------------------- business services
+  beneficiary-service:
+    <<: *spring-client
+    build: ./beneficiary-service
+    image: bank/beneficiary-service:latest
+    container_name: beneficiary-service
+    environment:
+      <<: *client-env
+      DB_URL: jdbc:postgresql://postgres:5432/beneficiaries_db
+      DB_USER: bank
+      DB_PASSWORD: bank
+    ports:
+      - "8081:8081"
+    depends_on:
+      config-service: { condition: service_healthy }
+      axonserver: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+
+  transfer-service:
+    <<: *spring-client
+    build: ./transfer-service
+    image: bank/transfer-service:latest
+    container_name: transfer-service
+    environment:
+      <<: *client-env
+      DB_URL: jdbc:postgresql://postgres:5432/transfers_db
+      DB_USER: bank
+      DB_PASSWORD: bank
+    ports:
+      - "8082:8082"
+    depends_on:
+      config-service: { condition: service_healthy }
+      axonserver: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+
+  chat-bot-service:
+    <<: *spring-client
+    build: ./chat-bot-service
+    image: bank/chat-bot-service:latest
+    container_name: chat-bot-service
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *client-env
+      BENEFICIARY_MCP_URL: http://beneficiary-service:8081
+      TRANSFER_MCP_URL: http://transfer-service:8082
+    ports:
+      - "8083:8083"
+    depends_on:
+      beneficiary-service: { condition: service_healthy }
+      transfer-service: { condition: service_healthy }
+
+  gateway-service:
+    <<: *spring-client
+    build: ./gateway-service
+    image: bank/gateway-service:latest
+    container_name: gateway-service
+    ports:
+      - "8080:8080"
+    depends_on:
+      config-service: { condition: service_healthy }
+
+  # ---------------------------------------------------------------- frontend
+  bank-frontend:
+    build: ./bank-frontend
+    image: bank/bank-frontend:latest
+    container_name: bank-frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - gateway-service
+    networks: [bank-net]
+
+networks:
+  bank-net:
+    driver: bridge
+
+volumes:
+  axon-data:
+  axon-events:
+  pg-data:
