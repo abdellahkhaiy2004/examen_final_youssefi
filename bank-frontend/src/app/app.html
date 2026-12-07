@@ -1,0 +1,48 @@
+<div class="d-flex flex-column min-vh-100">
+  <nav class="navbar navbar-expand-lg navbar-dark navbar-bank shadow-sm">
+    <div class="container">
+      <a class="navbar-brand fw-semibold" routerLink="/">
+        <i class="bi bi-bank2 me-2"></i>E-Bank
+        <small class="fw-light opacity-75 d-none d-sm-inline">CQRS &amp; Event Sourcing</small>
+      </a>
+      <button
+        class="navbar-toggler"
+        type="button"
+        aria-controls="main-nav"
+        [attr.aria-expanded]="menuOpen()"
+        aria-label="Toggle navigation"
+        (click)="toggleMenu()"
+      >
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div id="main-nav" class="collapse navbar-collapse" [class.show]="menuOpen()">
+        <ul class="navbar-nav ms-auto">
+          @for (link of links; track link.path) {
+            <li class="nav-item">
+              <a
+                class="nav-link"
+                [routerLink]="link.path"
+                routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: link.exact }"
+                (click)="menuOpen.set(false)"
+              >
+                <i class="bi {{ link.icon }} me-1"></i>{{ link.label }}
+              </a>
+            </li>
+          }
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-4 flex-grow-1">
+    <router-outlet />
+  </main>
+
+  <footer class="border-top bg-white py-3 mt-auto">
+    <div class="container d-flex flex-wrap justify-content-between small text-muted">
+      <span>Abdellah Khaiy - GLSID - ENSET Mohammedia</span>
+      <span>Microservices &middot; Axon CQRS/ES &middot; Spring Cloud &middot; MCP</span>
+    </div>
+  </footer>
+</div>

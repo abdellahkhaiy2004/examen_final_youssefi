@@ -1,0 +1,170 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+  <h1 class="h3 page-title mb-0"><i class="bi bi-people me-2"></i>Beneficiaries</h1>
+  <div class="ms-auto d-flex gap-2">
+    <button type="button" class="btn btn-outline-secondary" (click)="reload()" [disabled]="loading()">
+      <i class="bi bi-arrow-clockwise"></i>
+    </button>
+    <button type="button" class="btn btn-primary" (click)="openCreate()">
+      <i class="bi bi-person-plus me-1"></i>New beneficiary
+    </button>
+  </div>
+</div>
+
+@if (success()) {
+  <div class="alert alert-success d-flex align-items-center">
+    <i class="bi bi-check-circle me-2"></i>{{ success() }}
+    <button type="button" class="btn-close ms-auto" aria-label="Close" (click)="success.set(null)"></button>
+  </div>
+}
+@if (actionError()) {
+  <div class="alert alert-danger d-flex align-items-center">
+    <i class="bi bi-exclamation-triangle me-2"></i>{{ actionError() }}
+    <button type="button" class="btn-close ms-auto" aria-label="Close" (click)="actionError.set(null)"></button>
+  </div>
+}
+
+@if (formVisible()) {
+  <div class="card mb-4">
+    <div class="card-header bg-white fw-semibold">
+      <i class="bi {{ editingId() ? 'bi-pencil-square' : 'bi-person-plus' }} me-2"></i>
+      {{ editingId() ? 'Edit beneficiary' : 'New beneficiary' }}
+    </div>
+    <form class="card-body" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      @if (formError()) {
+        <div class="alert alert-danger"><i class="bi bi-exclamation-triangle me-2"></i>{{ formError() }}</div>
+      }
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label" for="firstName">First name</label>
+          <input id="firstName" class="form-control" formControlName="firstName" [class.is-invalid]="isInvalid('firstName')" />
+          <div class="invalid-feedback">First name is required.</div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="lastName">Last name</label>
+          <input id="lastName" class="form-control" formControlName="lastName" [class.is-invalid]="isInvalid('lastName')" />
+          <div class="invalid-feedback">Last name is required.</div>
+        </div>
+        <div class="col-md-8">
+          <label class="form-label" for="rib">RIB</label>
+          <input
+            id="rib"
+            class="form-control font-monospace"
+            formControlName="rib"
+            inputmode="numeric"
+            maxlength="30"
+            placeholder="011780000012345678901296"
+            [class.is-invalid]="isInvalid('rib')"
+          />
+          <div class="invalid-feedback">RIB is required.</div>
+          <div
+            class="form-text"
+            [class.text-warning-emphasis]="ribHint().level === 'warning'"
+            [class.text-success]="ribHint().level === 'ok'"
+          >
+            <i class="bi bi-info-circle me-1"></i>{{ ribHint().text }}
+          </div>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="type">Type</label>
+          <select id="type" class="form-select" formControlName="type">
+            @for (type of personTypes; track type) {
+              <option [value]="type">{{ type }}</option>
+            }
+          </select>
+        </div>
+      </div>
+      <div class="d-flex gap-2 mt-4">
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          @if (saving()) {
+            <span class="spinner-border spinner-border-sm me-1"></span>
+          }
+          {{ editingId() ? 'Update' : 'Create' }}
+        </button>
+        <button type="button" class="btn btn-outline-secondary" (click)="closeForm()">Cancel</button>
+      </div>
+    </form>
+  </div>
+}
+
+<div class="card">
+  <div class="card-header bg-white">
+    <div class="input-group">
+      <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+      <input
+        type="search"
+        class="form-control"
+        placeholder="Search by first name, last name or RIB..."
+        [value]="keyword()"
+        (input)="onSearch($any($event.target).value)"
+      />
+      @if (loading()) {
+        <span class="input-group-text bg-white"><span class="spinner-border spinner-border-sm"></span></span>
+      }
+    </div>
+  </div>
+  @if (listError()) {
+    <div class="alert alert-danger m-3"><i class="bi bi-exclamation-triangle me-2"></i>{{ listError() }}</div>
+  }
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Name</th>
+          <th>RIB</th>
+          <th>Type</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (b of beneficiaries(); track b.id) {
+          <tr [class.table-active]="editingId() === b.id">
+            <td>
+              <div class="fw-semibold">{{ b.firstName }} {{ b.lastName }}</div>
+              <small class="text-muted font-monospace-sm">{{ b.id }}</small>
+            </td>
+            <td class="font-monospace-sm">{{ b.rib }}</td>
+            <td>
+              <span class="badge {{ b.type === 'PHYSIQUE' ? 'text-bg-primary' : 'text-bg-dark' }}">
+                <i class="bi {{ b.type === 'PHYSIQUE' ? 'bi-person' : 'bi-building' }} me-1"></i>{{ b.type }}
+              </span>
+            </td>
+            <td class="text-end text-nowrap">
+              @if (confirmDeleteId() === b.id) {
+                <span class="me-2 small text-danger">Delete this beneficiary?</span>
+                <button type="button" class="btn btn-sm btn-danger me-1" (click)="confirmDelete(b)">Yes, delete</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" (click)="confirmDeleteId.set(null)">No</button>
+              } @else {
+                <a class="btn btn-sm btn-outline-secondary me-1" title="Transfers" [routerLink]="['/transfers']" [queryParams]="{ beneficiaryId: b.id }">
+                  <i class="bi bi-arrow-left-right"></i>
+                </a>
+                <button type="button" class="btn btn-sm btn-outline-info me-1" title="Event history" (click)="showHistory(b)">
+                  <i class="bi bi-clock-history"></i>
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-primary me-1" title="Edit" (click)="openEdit(b)">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-danger" title="Delete" [disabled]="deletingId() === b.id" (click)="askDelete(b.id)">
+                  @if (deletingId() === b.id) {
+                    <span class="spinner-border spinner-border-sm"></span>
+                  } @else {
+                    <i class="bi bi-trash"></i>
+                  }
+                </button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="4" class="text-center text-muted py-4">
+              {{ loading() ? 'Loading...' : keyword() ? 'No beneficiary matches "' + keyword() + '".' : 'No beneficiary yet.' }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@if (history(); as h) {
+  <app-event-history [title]="h.title" [events]="h.events" [loading]="h.loading" [error]="h.error" (closed)="history.set(null)" />
+}

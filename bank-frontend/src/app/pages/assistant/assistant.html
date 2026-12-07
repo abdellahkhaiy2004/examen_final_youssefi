@@ -1,0 +1,121 @@
+<div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+  <h1 class="h3 page-title mb-0"><i class="bi bi-robot me-2"></i>Banking assistant</h1>
+  <span class="badge text-bg-light border ms-2">read-only &middot; MCP tools</span>
+  <button type="button" class="btn btn-outline-secondary btn-sm ms-auto" (click)="newConversation()" [disabled]="sending()">
+    <i class="bi bi-plus-circle me-1"></i>New conversation
+  </button>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card">
+      <div #scroller class="card-body chat-window">
+        @for (m of messages(); track $index) {
+          <div class="d-flex mb-3" [class.justify-content-end]="m.role === 'user'">
+            @if (m.role !== 'user') {
+              <i class="bi {{ m.role === 'error' ? 'bi-exclamation-octagon text-danger' : 'bi-robot text-primary' }} fs-4 me-2"></i>
+            }
+            <div>
+              <div
+                class="bubble"
+                [class.bubble-user]="m.role === 'user'"
+                [class.bubble-assistant]="m.role === 'assistant'"
+                [class.bubble-error]="m.role === 'error'"
+              >{{ m.text }}</div>
+              <div class="small text-muted mt-1" [class.text-end]="m.role === 'user'">{{ m.time | date: 'shortTime' }}</div>
+            </div>
+          </div>
+        } @empty {
+          <div class="text-center text-muted py-5">
+            <i class="bi bi-chat-dots display-6 d-block mb-3"></i>
+            Ask a question about beneficiaries or transfers.
+            <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
+              @for (s of suggestions; track s) {
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill" (click)="send(s)">{{ s }}</button>
+              }
+            </div>
+          </div>
+        }
+        @if (sending()) {
+          <div class="d-flex align-items-center mb-3">
+            <i class="bi bi-robot text-primary fs-4 me-2"></i>
+            <div class="bubble bubble-assistant typing" aria-label="The assistant is typing">
+              <span></span><span></span><span></span>
+            </div>
+          </div>
+        }
+      </div>
+      <div class="card-footer bg-white">
+        @if (unavailable()) {
+          <div class="alert alert-warning small py-2">
+            <i class="bi bi-key me-1"></i>
+            The assistant is unavailable (503). Check that the OpenAI API key (<code>OPENAI_API_KEY=sk-...</code>) is set in the
+            <code>.env</code> file at the project root (or in <code>chat-bot-service/</code>) and that the chat-bot-service
+            is registered in Eureka.
+          </div>
+        }
+        <form class="input-group" [formGroup]="chatForm" (ngSubmit)="send()">
+          <input
+            class="form-control"
+            formControlName="question"
+            placeholder="Type your question... (e.g. how many transfers were executed?)"
+            aria-label="Question"
+            autocomplete="off"
+          />
+          <button type="submit" class="btn btn-primary" [disabled]="sending()">
+            @if (sending()) {
+              <span class="spinner-border spinner-border-sm"></span>
+            } @else {
+              <i class="bi bi-send"></i>
+            }
+          </button>
+        </form>
+        <div class="small text-muted mt-2">
+          Conversation:
+          <span class="font-monospace-sm">{{ conversationId() ?? 'new' }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card">
+      <button
+        type="button"
+        class="card-header bg-white border-0 d-flex align-items-center w-100 text-start"
+        [attr.aria-expanded]="toolsOpen()"
+        (click)="toolsOpen.set(!toolsOpen())"
+      >
+        <i class="bi bi-tools me-2 text-primary"></i>
+        <span class="fw-semibold">MCP tools</span>
+        <span class="badge text-bg-primary ms-2">{{ tools().length }}</span>
+        <i class="bi ms-auto {{ toolsOpen() ? 'bi-chevron-up' : 'bi-chevron-down' }}"></i>
+      </button>
+      @if (toolsOpen()) {
+        <div class="card-body">
+          @if (toolsLoading()) {
+            <div class="text-muted"><span class="spinner-border spinner-border-sm me-2"></span>Loading tools...</div>
+          } @else if (toolsError()) {
+            <div class="alert alert-danger small mb-2">{{ toolsError() }}</div>
+          } @else if (tools().length === 0) {
+            <div class="text-muted small">No tool discovered yet (are the MCP servers up?).</div>
+          }
+          @for (group of toolsByServer(); track group.server) {
+            <h6 class="text-uppercase small text-muted mt-2">{{ group.server }}</h6>
+            <ul class="list-group list-group-flush mb-2">
+              @for (tool of group.tools; track tool.name) {
+                <li class="list-group-item px-0">
+                  <div class="font-monospace-sm fw-semibold">{{ tool.name }}</div>
+                  <div class="small text-muted">{{ tool.description }}</div>
+                </li>
+              }
+            </ul>
+          }
+          <button type="button" class="btn btn-sm btn-outline-primary mt-2" (click)="loadTools()" [disabled]="toolsLoading()">
+            <i class="bi bi-arrow-clockwise me-1"></i>Reload tools
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+</div>

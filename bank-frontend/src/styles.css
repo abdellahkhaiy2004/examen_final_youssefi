@@ -1,0 +1,43 @@
+/* Global styles (Bootstrap 5 and Bootstrap Icons are loaded from angular.json). */
+:root {
+  --bank-primary: #0b3d6e;
+  --bank-accent: #12a37f;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+.navbar-bank {
+  background: linear-gradient(90deg, var(--bank-primary), #145a96);
+}
+
+.page-title {
+  color: var(--bank-primary);
+  font-weight: 600;
+}
+
+.card {
+  border: 0;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.08);
+}
+
+.table > :not(caption) > * > * {
+  vertical-align: middle;
+}
+
+.font-monospace-sm {
+  font-family: var(--bs-font-monospace);
+  font-size: 0.85rem;
+}
+
+.stat-icon {
+  width: 3rem;
+  height: 3rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.75rem;
+  font-size: 1.4rem;
+}

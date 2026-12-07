@@ -1,0 +1,106 @@
+<div class="d-flex align-items-center mb-4">
+  <h1 class="h3 page-title mb-0"><i class="bi bi-speedometer2 me-2"></i>Dashboard</h1>
+  <button type="button" class="btn btn-outline-primary btn-sm ms-auto" (click)="load()" [disabled]="loading()">
+    @if (loading()) {
+      <span class="spinner-border spinner-border-sm me-1"></span>
+    } @else {
+      <i class="bi bi-arrow-clockwise me-1"></i>
+    }
+    Refresh
+  </button>
+</div>
+
+@for (error of errors(); track error) {
+  <div class="alert alert-danger"><i class="bi bi-exclamation-triangle me-2"></i>{{ error }}</div>
+}
+
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="card h-100">
+      <div class="card-body d-flex align-items-center gap-3">
+        <span class="stat-icon bg-primary-subtle text-primary"><i class="bi bi-people"></i></span>
+        <div>
+          <div class="text-muted small">Beneficiaries</div>
+          <div class="h4 mb-0">{{ beneficiaries().length }}</div>
+          <div class="small text-muted">
+            {{ physicalCount() }} physique &middot; {{ beneficiaries().length - physicalCount() }} morale
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="card h-100">
+      <div class="card-body d-flex align-items-center gap-3">
+        <span class="stat-icon bg-info-subtle text-info"><i class="bi bi-arrow-left-right"></i></span>
+        <div>
+          <div class="text-muted small">Transfers</div>
+          <div class="h4 mb-0">{{ transfers().length }}</div>
+          <div class="small text-muted">{{ countByStatus().PENDING }} pending</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="card h-100">
+      <div class="card-body d-flex align-items-center gap-3">
+        <span class="stat-icon bg-success-subtle text-success"><i class="bi bi-cash-stack"></i></span>
+        <div>
+          <div class="text-muted small">Total executed</div>
+          <div class="h4 mb-0">{{ executedAmount() | number: '1.2-2' }} DH</div>
+          <div class="small text-muted">{{ countByStatus().EXECUTED }} executed transfers</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="text-muted small mb-2">Transfers per status</div>
+        @for (status of statuses; track status) {
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <app-status-badge [status]="status" />
+            <span class="fw-semibold">{{ countByStatus()[status] }}</span>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header bg-white d-flex align-items-center">
+    <span class="fw-semibold"><i class="bi bi-clock me-2"></i>Latest transfers</span>
+    <a routerLink="/transfers" class="ms-auto small">See all <i class="bi bi-chevron-right"></i></a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Date</th>
+          <th>Beneficiary</th>
+          <th>Type</th>
+          <th class="text-end">Amount</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (transfer of latestTransfers(); track transfer.id) {
+          <tr>
+            <td>{{ transfer.date | date: 'short' }}</td>
+            <td>{{ beneficiaryName(transfer.beneficiaryId) }}</td>
+            <td><span class="badge text-bg-light border">{{ transfer.type }}</span></td>
+            <td class="text-end">{{ transfer.amount | number: '1.2-2' }} DH</td>
+            <td><app-status-badge [status]="transfer.status" /></td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5" class="text-center text-muted py-4">
+              {{ loading() ? 'Loading...' : 'No transfer yet.' }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
