@@ -33,3 +33,7 @@ node_modules/
 Thumbs.db
 .claude/
 CLAUDE.md
+
+# --- Local tooling output ---
+.playwright-mcp/
+**/.playwright-mcp/

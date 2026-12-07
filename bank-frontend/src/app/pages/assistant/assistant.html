@@ -21,7 +21,13 @@
                 [class.bubble-user]="m.role === 'user'"
                 [class.bubble-assistant]="m.role === 'assistant'"
                 [class.bubble-error]="m.role === 'error'"
-              >{{ m.text }}</div>
+              >
+                @if (m.role === 'assistant') {
+                  <div class="markdown" [innerHTML]="m.text | markdown"></div>
+                } @else {
+                  {{ m.text }}
+                }
+              </div>
               <div class="small text-muted mt-1" [class.text-end]="m.role === 'user'">{{ m.time | date: 'shortTime' }}</div>
             </div>
           </div>

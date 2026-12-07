@@ -14,6 +14,7 @@ import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { httpErrorMessage } from '../../core/http-error';
 import { McpTool } from '../../models/chat.model';
 import { ChatService } from '../../services/chat.service';
+import { MarkdownPipe } from '../../shared/markdown.pipe';
 
 /** Questions offered to start a conversation. */
 const SUGGESTIONS = [
@@ -26,7 +27,7 @@ const SUGGESTIONS = [
 /** Chat with the banking assistant (LLM + MCP tools on the read side). */
 @Component({
   selector: 'app-assistant',
-  imports: [DatePipe, ReactiveFormsModule],
+  imports: [DatePipe, ReactiveFormsModule, MarkdownPipe],
   templateUrl: './assistant.html',
   styleUrl: './assistant.css',
 })

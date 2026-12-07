@@ -20,6 +20,8 @@
 }
 
 .bubble-assistant {
+  white-space: normal;
+  max-width: 92%;
   background: #fff;
   border: 1px solid #e3e8ef;
   border-bottom-left-radius: 0.25rem;
