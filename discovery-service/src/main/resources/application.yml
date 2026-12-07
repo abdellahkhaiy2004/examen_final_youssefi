@@ -1,0 +1,32 @@
+server:
+  port: 8761
+
+spring:
+  application:
+    name: discovery-service
+
+eureka:
+  instance:
+    hostname: localhost
+  client:
+    # The registry server does not register itself and does not fetch the registry from a peer
+    register-with-eureka: false
+    fetch-registry: false
+    service-url:
+      defaultZone: http://${eureka.instance.hostname}:${server.port}/eureka
+  server:
+    # Local development choice: self-preservation is off, so expired leases are always evicted
+    # (the dashboard therefore shows the "SELF PRESERVATION MODE IS TURNED OFF" warning, which is expected here).
+    # The server looks for expired leases every 10 s. How fast a stopped instance disappears also depends on
+    # the clients' lease settings: config-repo/application.yml sets renewal 10 s / expiration 30 s,
+    # so a stopped service leaves the registry after about 30-40 s instead of the default 90 s.
+    enable-self-preservation: false
+    eviction-interval-timer-in-ms: 10000
+    # The clients renew every 10 s (instead of the default 30 s): used to compute the expected renewal rate
+    expected-client-renewal-interval-seconds: 10
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
