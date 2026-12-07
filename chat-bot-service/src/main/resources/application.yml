@@ -1,0 +1,71 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: chat-bot-service
+  config:
+    # OPENAI_API_KEY=... can be put in a .env file, in the project root (../.env when started from the module folder)
+    # or in the current folder. The configuration of config-service (if it is running) is loaded last.
+    import:
+      - optional:file:../.env[.properties]
+      - optional:file:.env[.properties]
+      - optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  http:
+    client:
+      connect-timeout: 10s
+      read-timeout: 60s
+  ai:
+    openai:
+      # never hardcode the key: it comes from the environment or the .env file
+      # (an empty value is turned into not-set by OpenAiApiKeyEnvironmentPostProcessor)
+      api-key: ${OPENAI_API_KEY:not-set}
+      chat:
+        options:
+          model: ${OPENAI_MODEL:gpt-4o-mini}
+    retry:
+      # fail fast (then HTTP 503) instead of retrying for minutes when OpenAI is not reachable
+      max-attempts: 2
+      backoff:
+        initial-interval: 1s
+        multiplier: 2
+        max-interval: 2s
+    mcp:
+      client:
+        name: chat-bot-mcp-client
+        version: 1.0.0
+        type: SYNC
+        request-timeout: 20s
+        sse:
+          connections:
+            beneficiary:
+              url: ${BENEFICIARY_MCP_URL:http://localhost:8081}
+            transfer:
+              url: ${TRANSFER_MCP_URL:http://localhost:8082}
+
+bank:
+  chat:
+    memory-max-messages: 20
+  mcp:
+    refresh-interval: 15s
+    initialization-timeout: 10s
+    connect-timeout: 3s
+    read-only-tool-prefixes: list, get, search, count, find
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+        # this service holds the OpenAI key: never let a heap dump or the configuration be downloaded
+        exclude: heapdump, env, configprops
+  endpoint:
+    health:
+      show-details: always
